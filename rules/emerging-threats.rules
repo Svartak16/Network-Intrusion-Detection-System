@@ -1,0 +1,34 @@
+# Emerging Threats — Sample Rules (Suricata compatible)
+# Format: action proto src_ip src_port -> dst_ip dst_port (options)
+
+# ─── SSH ─────────────────────────────────────────────────────────────────────
+alert tcp any any -> $HOME_NET 22 (msg:"ET SCAN Potential SSH Scan OUTBOUND"; flags:S; threshold: type threshold, track by_src, count 5, seconds 60; classtype:attempted-recon; sid:2001219; rev:5;)
+alert tcp any any -> $HOME_NET 22 (msg:"ET BRUTE SSH Brute Force Login Attempt"; content:"SSH-"; depth:4; threshold: type threshold, track by_src, count 10, seconds 60; classtype:attempted-admin; sid:2001979; rev:4;)
+
+# ─── HTTP Exploits ────────────────────────────────────────────────────────────
+alert http any any -> $HTTP_SERVERS any (msg:"ET WEB_SERVER SQL Injection Attempt UNION SELECT"; content:"UNION"; nocase; content:"SELECT"; nocase; distance:0; http_uri; classtype:web-application-attack; sid:2006445; rev:6;)
+alert http any any -> $HTTP_SERVERS any (msg:"ET EXPLOIT Apache Log4Shell JNDI Injection"; content:"${jndi:"; nocase; http_header; classtype:attempted-admin; sid:2034647; rev:2;)
+alert http any any -> $HTTP_SERVERS any (msg:"ET WEB_SERVER XSS Attempt in URI"; content:"<script"; nocase; http_uri; classtype:web-application-attack; sid:2009714; rev:5;)
+alert http any any -> $HTTP_SERVERS any (msg:"ET WEB_SERVER Directory Traversal Attempt"; content:"../"; http_uri; threshold: type threshold, track by_src, count 3, seconds 30; classtype:web-application-attack; sid:2016629; rev:4;)
+
+# ─── Malware / C2 ────────────────────────────────────────────────────────────
+alert dns any any -> any 53 (msg:"ET MALWARE Possible DNS CnC Beacon (high freq)"; threshold: type threshold, track by_src, count 50, seconds 60; classtype:trojan-activity; sid:2017919; rev:3;)
+alert tcp $HOME_NET any -> any 4444 (msg:"ET TROJAN Metasploit Default Meterpreter Port"; classtype:trojan-activity; sid:2001569; rev:9;)
+alert tcp $HOME_NET any -> any 443 (msg:"ET TROJAN Cobalt Strike Beacon Checkin"; content:"|00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00|"; depth:16; classtype:trojan-activity; sid:2019714; rev:3;)
+
+# ─── DoS / DDoS ───────────────────────────────────────────────────────────────
+alert icmp any any -> $HOME_NET any (msg:"ET DOS ICMP Flood"; threshold: type both, track by_src, count 1000, seconds 10; classtype:denial-of-service; sid:2100384; rev:2;)
+alert tcp any any -> $HOME_NET any (msg:"ET DOS SYN Flood"; flags:S; threshold: type both, track by_src, count 500, seconds 10; classtype:denial-of-service; sid:2100368; rev:4;)
+alert udp any any -> $HOME_NET any (msg:"ET DOS UDP Flood"; threshold: type both, track by_src, count 1000, seconds 10; classtype:denial-of-service; sid:2100366; rev:3;)
+
+# ─── Scanning ────────────────────────────────────────────────────────────────
+alert tcp any any -> $HOME_NET any (msg:"ET SCAN Nmap SYN Sweep"; flags:SF; threshold: type both, track by_src, count 20, seconds 10; classtype:attempted-recon; sid:2000537; rev:5;)
+alert tcp any any -> $HOME_NET any (msg:"ET SCAN Nmap NULL Scan"; flags:0; threshold: type threshold, track by_src, count 5, seconds 10; classtype:attempted-recon; sid:2000538; rev:3;)
+alert udp any any -> $HOME_NET any (msg:"ET SCAN UDP Sweep"; threshold: type both, track by_src, count 100, seconds 10; classtype:attempted-recon; sid:2000541; rev:2;)
+
+# ─── RDP ─────────────────────────────────────────────────────────────────────
+alert tcp any any -> $HOME_NET 3389 (msg:"ET POLICY RDP from Non-Private IP"; classtype:policy-violation; sid:2001327; rev:5;)
+alert tcp any any -> $HOME_NET 3389 (msg:"ET SCAN RDP Brute Force Attempt"; flags:S; threshold: type threshold, track by_src, count 5, seconds 60; classtype:attempted-admin; sid:2001328; rev:3;)
+
+# ─── Threat Intel ─────────────────────────────────────────────────────────────
+alert tcp any any -> $HOME_NET any (msg:"ET CINS Active Threat Intelligence Poor Reputation IP"; classtype:misc-attack; sid:2400000; rev:1;)

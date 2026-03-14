@@ -1,0 +1,48 @@
+app:
+  name: "NIDS — Network Intrusion Detection System"
+  version: "1.0.0"
+  secret_key: "CHANGE_ME_IN_PRODUCTION_use_openssl_rand_hex_32"
+  debug: false
+
+server:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://127.0.0.1:3000"
+
+capture:
+  interface: "eth0"           # Change to your interface (use 'ip link' to list)
+  promiscuous: true
+  snaplen: 65535              # Max bytes per packet
+  timeout_ms: 1000
+  bpf_filter: ""              # BPF filter, e.g. "not port 22 and not port 8000"
+  buffer_size: 16777216       # 16 MB ring buffer
+  simulate: false           # Set false for real capture (requires root)
+
+detection:
+  rules_dir: "./rules"
+  home_net: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+  http_ports: [80, 8080, 8443, 443]
+  dns_ports: [53]
+  threshold_window: 60        # seconds for threshold counters
+  max_alerts_per_second: 100  # rate limit on alert generation
+
+response:
+  auto_block: true
+  auto_block_severities: ["critical"]
+  block_duration: 3600        # 0 = permanent
+  block_backend: "iptables"   # iptables | pfctl | mock
+  notify_email: ""
+  webhook_url: ""             # POST alerts to this URL
+
+database:
+  path: "./data/nids.db"
+  retention_days: 30
+  vacuum_interval_hours: 24
+
+logging:
+  level: "INFO"               # DEBUG | INFO | WARNING | ERROR
+  file: "./data/nids.log"
+  max_bytes: 10485760         # 10 MB
+  backup_count: 5

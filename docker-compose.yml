@@ -1,0 +1,37 @@
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nids-backend
+    privileged: true                   # required for raw packet capture
+    network_mode: host                 # required to capture host traffic
+    volumes:
+      - ./config:/app/config:ro
+      - ./rules:/app/rules:ro
+      - nids-data:/app/data
+    environment:
+      - NIDS_CONFIG=/app/config/nids.yaml
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nids-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  nids-data:
